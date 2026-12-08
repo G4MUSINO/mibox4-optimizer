@@ -15,7 +15,7 @@ Ve a **[Releases](../../releases/latest)** y elige según tu ordenador:
 
 | Tu ordenador | Descarga | Necesita |
 |---|---|---|
-| Windows (lo más fácil) | `MiBOX4-Optimizer-Windows-EXE.zip` → doble clic en `MiBOX4 Optimizer.exe` | Nada |
+| Windows (.Exe sin firmar) | `MiBOX4-Optimizer-Windows-EXE.zip` → doble clic en `MiBOX4 Optimizer.exe` | Setear windows para utilizar .exe sin firma |
 | Windows (sin .exe) | `MiBOX4-Optimizer-Windows-PowerShell.zip` → doble clic en `MiBOX4 Optimizer.bat` | Nada |
 | macOS (Apple Silicon) | `MiBOX4-Optimizer-macOS.zip` → `MiBOX4 Optimizer.app` | Nada |
 | Linux (x86-64) | `MiBOX4-Optimizer-Linux.tar.gz` → `./mibox4-optimizer` | Nada |
