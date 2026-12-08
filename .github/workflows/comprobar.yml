@@ -1,0 +1,36 @@
+# Comprueba en cada cambio que el código Python compila en la versión mínima (3.8) y en una reciente,
+# y que pasa las reglas de calidad (ruff).
+name: Comprobar
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: ["3.8", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compila
+        run: python -m py_compile python/MiBOX4Optimizer.py python/mibox4_core.py tools/empaquetar.py
+      - name: Idiomas completos (las 11 traducciones con las mismas claves)
+        run: |
+          python - <<'EOF'
+          import json, glob
+          claves = {f: set(json.load(open(f, encoding="utf-8-sig"))) for f in glob.glob("windows/lang/*.json")}
+          base = claves["windows/lang/en.json"]
+          malos = {f: sorted(base ^ c)[:5] for f, c in claves.items() if c != base}
+          assert len(claves) == 11 and not malos, malos
+          print(len(claves), "idiomas,", len(base), "claves")
+          EOF
+      - name: Ruff
+        if: matrix.python-version == '3.13'
+        run: |
+          pip install ruff
+          ruff check --select E,W,F,B,SIM,UP,PL,RUF,PERF,C4,RET,PIE,ARG,S,BLE --ignore E501,PLR0913,PLR0917,PLR0915,PLR0912,PLR0911,PLR2004 --target-version py38 python tools

@@ -1,0 +1,11 @@
+# Generado al empaquetar (las descargas van en las Releases de GitHub, no en el código)
+dist/
+build/
+*.spec
+
+# Python
+__pycache__/
+*.pyc
+
+# Temporales de la app
+*.tmp

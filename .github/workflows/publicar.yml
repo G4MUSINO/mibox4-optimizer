@@ -1,0 +1,93 @@
+# Genera las descargas de cada versión y las adjunta a la Release de GitHub.
+#  - Windows: versión PowerShell (.zip), .exe portable (.zip) y versión Python (.zip, todos los sistemas)
+#  - macOS (Apple Silicon) y Linux (x86-64): ejecutables sin Python, hechos con PyInstaller
+# También se puede lanzar a mano (Actions > Publicar > Run workflow): entonces deja los archivos como "artifacts".
+name: Publicar
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ZIP de PowerShell y de Python
+        run: python tools/empaquetar.py
+      - name: Compilar el .exe
+        shell: powershell
+        run: |
+          ./windows/exe-src/build.ps1
+          Compress-Archive -Path "dist/MiBOX4 Optimizer (EXE)" -DestinationPath dist/MiBOX4-Optimizer-Windows-EXE.zip
+      - name: Adjuntar a la Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/MiBOX4-Optimizer-Windows-PowerShell.zip dist/MiBOX4-Optimizer-Windows-EXE.zip dist/MiBOX4-Optimizer-Python.zip --clobber
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'release'
+        with:
+          name: windows
+          path: dist/*.zip
+
+  ejecutables:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            sistema: macOS
+          - os: ubuntu-22.04
+            sistema: Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Herramientas
+        run: python -m pip install pyinstaller==6.11.1 pillow
+      - name: Compilar
+        working-directory: python
+        shell: bash
+        run: |
+          P="$PWD"
+          OPCIONES=(--noconfirm --windowed --distpath "$P/../build/dist" --workpath "$P/../build/work" --specpath "$P/../build"
+                    --icon "$P/MiBOX4Optimizer.png" --add-data "$P/lang:lang" --add-data "$P/MiBOX4Optimizer.png:.")
+          for f in README_*.txt; do OPCIONES+=(--add-data "$P/$f:."); done
+          if [ "${{ matrix.sistema }}" = "macOS" ]; then
+            pyinstaller "${OPCIONES[@]}" --name "MiBOX4 Optimizer" MiBOX4Optimizer.py
+          else
+            pyinstaller "${OPCIONES[@]}" --onefile --name mibox4-optimizer MiBOX4Optimizer.py
+          fi
+      - name: Empaquetar
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ "${{ matrix.sistema }}" = "macOS" ]; then
+            ditto -c -k --sequesterRsrc --keepParent "build/dist/MiBOX4 Optimizer.app" dist/MiBOX4-Optimizer-macOS.zip
+          else
+            mkdir -p "build/MiBOX4 Optimizer"
+            cp build/dist/mibox4-optimizer python/README_*.txt "build/MiBOX4 Optimizer/"
+            chmod 755 "build/MiBOX4 Optimizer/mibox4-optimizer"
+            tar -C build -czf dist/MiBOX4-Optimizer-Linux.tar.gz "MiBOX4 Optimizer"
+          fi
+          ls -l dist
+      - name: Adjuntar a la Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'release'
+        with:
+          name: ${{ matrix.sistema }}
+          path: dist/*
